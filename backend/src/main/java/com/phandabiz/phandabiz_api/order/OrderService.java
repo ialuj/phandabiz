@@ -2,6 +2,8 @@ package com.phandabiz.phandabiz_api.order;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -9,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.phandabiz.phandabiz_api.common.ResourceNotFoundException;
+import com.phandabiz.phandabiz_api.order.OrderController.OrderResponse;
 import com.phandabiz.phandabiz_api.product.Product;
 import com.phandabiz.phandabiz_api.product.ProductRepository;
 import com.phandabiz.phandabiz_api.store.Store;
@@ -90,4 +93,104 @@ public class OrderService {
             o.getProduct().getCurrency(), o.getStatus(), o.getCreatedAt()
         );
     }
+    
+    @Transactional(readOnly = true)
+    public List<OrderResponse> getStoreOrders(String principalName) {
+        Store store = getOwnedStore(principalName);
+        return orderRepository
+            .findByStoreIdPendingFirst(store.getId(), Order.OrderStatus.PENDING)
+            .stream()
+            .map(this::toResponse)
+            .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public StoreOrdersSummary getStoreSummary(String principalName) {
+        Store store = getOwnedStore(principalName);
+
+        long pendingCount = orderRepository.countByStoreIdAndStatus(
+            store.getId(), Order.OrderStatus.PENDING
+        );
+        long completedCount = orderRepository.countByStoreIdAndStatus(
+            store.getId(), Order.OrderStatus.COMPLETED
+        );
+        BigDecimal walletTotal = orderRepository.sumTotalByStoreIdAndStatus(
+            store.getId(), Order.OrderStatus.COMPLETED
+        );
+
+        return new StoreOrdersSummary(pendingCount, completedCount, walletTotal, "MZN");
+    }
+
+    @Transactional
+    public OrderResponse updateOrderStatus(UUID orderId, Order.OrderStatus newStatus, String principalName) {
+        Store store = getOwnedStore(principalName);
+        Order order = orderRepository.findById(orderId)
+            .orElseThrow(() -> new IllegalArgumentException("Pedido não encontrado."));
+
+        if (!order.getStore().getId().equals(store.getId())) {
+            throw new SecurityException("Não tens permissão para alterar este pedido.");
+        }
+
+        order.setStatus(newStatus);
+        orderRepository.save(order);
+        return toResponse(order);
+    }
+
+    private Store getOwnedStore(String principalName) {
+        // Se já tens um método semelhante no StoreRepository (ex: findByOwnerPhone / findByOwnerId), reutiliza-o
+        return storeRepository.findByOwnerPhone(principalName)
+            .or(() -> {
+                try {
+                    return storeRepository.findByOwnerId(UUID.fromString(principalName));
+                } catch (IllegalArgumentException e) {
+                    return Optional.empty();
+                }
+            })
+            .orElseThrow(() -> new IllegalArgumentException("Loja não encontrada para este utilizador."));
+    }
+    
+    private static final Set<String> ALLOWED_STATUSES = Set.of("PENDING", "COMPLETED", "CANCELLED");
+
+    @Transactional(readOnly = true)
+    public List<OrderResponse> getStoreOrders(String principalName) {
+        Store store = getOwnedStore(principalName);
+        return orderRepository
+            .findByStoreIdPendingFirst(store.getId(), "PENDING")
+            .stream()
+            .map(this::toResponse)
+            .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public StoreOrdersSummary getStoreSummary(String principalName) {
+        Store store = getOwnedStore(principalName);
+
+        long pendingCount = orderRepository.countByStoreIdAndStatus(store.getId(), "PENDING");
+        long completedCount = orderRepository.countByStoreIdAndStatus(store.getId(), "COMPLETED");
+        BigDecimal walletTotal = orderRepository.sumTotalByStoreIdAndStatus(store.getId(), "COMPLETED");
+
+        return new StoreOrdersSummary(pendingCount, completedCount, walletTotal, "MZN");
+    }
+
+    @Transactional
+    public OrderResponse updateOrderStatus(UUID orderId, String newStatus, String principalName) {
+        String normalized = newStatus.trim().toUpperCase();
+        if (!ALLOWED_STATUSES.contains(normalized)) {
+            throw new IllegalArgumentException("Estado de pedido inválido: " + newStatus);
+        }
+
+        Store store = getOwnedStore(principalName);
+        Order order = orderRepository.findById(orderId)
+            .orElseThrow(() -> new IllegalArgumentException("Pedido não encontrado."));
+
+        if (!order.getStore().getId().equals(store.getId())) {
+            throw new SecurityException("Não tens permissão para alterar este pedido.");
+        }
+
+        order.setStatus(normalized);
+        orderRepository.save(order);
+        return toResponse(order);
+    }
+
+
 }

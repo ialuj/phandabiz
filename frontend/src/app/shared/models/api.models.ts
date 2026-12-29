@@ -53,3 +53,10 @@ export interface OrderResponse {
   status: 'PENDING' | 'PAID' | 'FULFILLED' | 'CANCELLED';
   createdAt: string;
 }
+
+export interface StoreOrdersSummary {
+  pendingCount: number;
+  completedCount: number;
+  walletTotal: number;
+  currency: string;
+}

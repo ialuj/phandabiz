@@ -1,11 +1,12 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, firstValueFrom } from 'rxjs';
+import { Observable, firstValueFrom, tap } from 'rxjs';
 import {
   ImageUploadUrlResponse,
   MerchantVideo,
   OrderResponse,
   ProductDetail,
+  StoreOrdersSummary,
 } from '../../shared/models/api.models';
 
 export interface CreateProductPayload {
@@ -140,5 +141,33 @@ export class MerchantService {
 
   deleteProduct(productId: string): Observable<void> {
     return this.http.delete<void>(`/api/products/${productId}`);
+  }
+
+  // Dentro da classe MerchantService:
+  readonly storeSummary = signal<StoreOrdersSummary>({
+    pendingCount: 0,
+    completedCount: 0,
+    walletTotal: 0,
+    currency: 'MZN',
+  });
+
+  readonly pendingOrdersCount = computed(() => this.storeSummary().pendingCount);
+  readonly completedOrdersCount = computed(() => this.storeSummary().completedCount);
+  readonly walletTotal = computed(() => this.storeSummary().walletTotal);
+  readonly walletCurrency = computed(() => this.storeSummary().currency || 'MZN');
+
+  refreshStoreSummary(): Observable<StoreOrdersSummary> {
+    return this.http
+      .get<StoreOrdersSummary>('/api/orders/store/summary')
+      .pipe(tap((summary) => this.storeSummary.set(summary)));
+  }
+
+  updateOrderStatus(
+    orderId: string,
+    status: 'PENDING' | 'PAID' | 'FULFILLED' | 'CANCELLED',
+  ): Observable<OrderResponse> {
+    return this.http
+      .patch<OrderResponse>(`/api/orders/${orderId}/status`, { status })
+      .pipe(tap(() => this.refreshStoreSummary().subscribe({ error: () => {} })));
   }
 }

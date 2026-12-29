@@ -1,14 +1,18 @@
 package com.phandabiz.phandabiz_api.order;
 
 import java.math.BigDecimal;
+import java.security.Principal;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -36,7 +40,7 @@ public class OrderController {
     public record OrderResponse(
         UUID orderId, UUID productId, String productName,
         Integer quantity, BigDecimal unitPrice, BigDecimal total,
-        String currency, Order.Status status, Instant createdAt
+        String currency, OrderStatus status, Instant createdAt
     ) {}
 
     @PostMapping
@@ -57,5 +61,24 @@ public class OrderController {
     public List<OrderResponse> getStoreOrders(@AuthenticationPrincipal UUID userId) {
         return orderService.getStoreOrders(userId);
     }
+    
+    @GetMapping("/store")
+    public ResponseEntity<List<OrderResponse>> getStoreOrders(Principal principal) {
+        return ResponseEntity.ok(orderService.getStoreOrders(principal.getName()));
+    }
+
+    @GetMapping("/store/summary")
+    public ResponseEntity<StoreOrdersSummary> getStoreSummary(Principal principal) {
+        return ResponseEntity.ok(orderService.getStoreSummary(principal.getName()));
+    }
+
+    @PatchMapping("/{orderId}/status")
+    public ResponseEntity<OrderResponse> updateOrderStatus(
+            @PathVariable UUID orderId,
+            @Valid @RequestBody UpdateOrderStatusRequest req,
+            Principal principal) {
+        return ResponseEntity.ok(orderService.updateOrderStatus(orderId, req.status(), principal.getName()));
+    }
+
 }
 

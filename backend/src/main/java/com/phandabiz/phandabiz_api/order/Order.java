@@ -31,8 +31,6 @@ import lombok.Setter;
 @Getter @Setter @Builder @NoArgsConstructor @AllArgsConstructor
 public class Order {
 
-    public enum Status { PENDING, PAID, FULFILLED, CANCELLED }
-
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
@@ -59,8 +57,10 @@ public class Order {
     private BigDecimal total;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
-    private Status status;
+    @Column(nullable = false)
+    @Builder.Default
+    private OrderStatus status = OrderStatus.PENDING;
+
 
     @Column(name = "payment_ref", length = 120)
     private String paymentRef;
@@ -71,7 +71,7 @@ public class Order {
     @PrePersist
     void prePersist() {
         if (createdAt == null) createdAt = Instant.now();
-        if (status == null) status = Status.PENDING;
+        if (status == null) status = OrderStatus.PENDING;
     }
 }
 

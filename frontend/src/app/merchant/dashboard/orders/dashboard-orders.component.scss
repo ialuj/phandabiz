@@ -1,3 +1,42 @@
-:host {
-  display: block;
+.wallet-card {
+  background: linear-gradient(135deg, var(--pb-primary, #047857), #065f46);
+  box-shadow: 0 2px 8px rgba(4, 120, 87, 0.2);
+}
+
+.order-pending {
+  border-left: 4px solid #f59e0b;
+  background-color: #fffbeb;
+}
+
+.status-badge {
+  padding: 0.15rem 0.55rem;
+  border-radius: 9999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.badge-pending {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+.badge-completed {
+  background-color: #d1fae5;
+  color: #065f46;
+}
+
+.badge-cancelled {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+
+.btn-attend {
+  background-color: var(--pb-primary, #059669);
+  color: #ffffff;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+
+  &:hover:not(:disabled) {
+    background-color: var(--pb-primary-hover, #047857);
+  }
 }
