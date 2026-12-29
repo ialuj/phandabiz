@@ -1,0 +1,26 @@
+<div class="max-w-5xl mx-auto p-6 space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4 border-b pb-4">
+    <h1 class="text-2xl font-bold">Painel do Comerciante</h1>
+    <nav class="flex gap-2">
+      <a
+        routerLink="videos"
+        routerLinkActive="bg-emerald-600 text-white"
+        class="px-4 py-2 rounded-lg bg-gray-100 text-sm font-medium"
+        >Meus Vídeos</a
+      >
+      <a
+        routerLink="products"
+        routerLinkActive="bg-emerald-600 text-white"
+        class="px-4 py-2 rounded-lg bg-gray-100 text-sm font-medium"
+        >Meus Produtos</a
+      >
+      <a
+        routerLink="orders"
+        routerLinkActive="bg-emerald-600 text-white"
+        class="px-4 py-2 rounded-lg bg-gray-100 text-sm font-medium"
+        >Pedidos</a
+      >
+    </nav>
+  </div>
+  <router-outlet />
+</div>

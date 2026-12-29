@@ -1,0 +1,35 @@
+spring:
+  application:
+    name: phandabiz-api
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/phandabiz}
+    username: ${DB_USER:phandabiz}
+    password: ${DB_PASS:phandabiz_secret}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+server:
+  port: 8080
+
+minio:
+  url: ${MINIO_URL:https://1825c54273a7a70074cbf1a2e9c92a8e.r2.cloudflarestorage.com}
+  public-url: ${MINIO_PUBLIC_URL:https://pub-730d52106d98427180ef94643c2f2ce7.r2.dev}
+  access-key: ${MINIO_ACCESS_KEY:145e8e47fde2295609278efafe662d9d}
+  secret-key: ${MINIO_SECRET_KEY:10e39d156d3ce4f105904b0c36e863ce014855ed48512ae6e2a6672b2c95b634}
+  raw-bucket: raw-videos
+  public-bucket: public-videos
+
+jwt:
+  secret: ${JWT_SECRET:phandabiz-super-secret-key-change-in-production-2026-mz}
+  expiration-ms: 86400000
+
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}

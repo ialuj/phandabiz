@@ -1,0 +1,47 @@
+<form (ngSubmit)="submit()" class="sell-form max-w-md mx-auto p-6 space-y-4">
+  <h1 class="text-2xl font-bold">Quero Vender no PhandaBiz</h1>
+
+  <input
+    [(ngModel)]="form.name"
+    name="name"
+    placeholder="Nome da Loja"
+    required
+    class="w-full border p-2 rounded"
+  />
+  <input
+    [(ngModel)]="form.category"
+    name="category"
+    placeholder="Categoria (ex: Moda, Eletrónica)"
+    required
+    class="w-full border p-2 rounded"
+  />
+  <input
+    [(ngModel)]="form.whatsapp"
+    name="whatsapp"
+    placeholder="WhatsApp (+258...)"
+    required
+    class="w-full border p-2 rounded"
+  />
+  <input
+    [(ngModel)]="form.location"
+    name="location"
+    placeholder="Localização (ex: Maputo, Zimpeto)"
+    required
+    class="w-full border p-2 rounded"
+  />
+  <textarea
+    [(ngModel)]="form.description"
+    name="description"
+    rows="3"
+    placeholder="Descrição da loja (opcional)"
+    class="w-full border p-2 rounded"
+  ></textarea>
+
+  @if (error()) {
+    <p class="text-red-600 text-sm">{{ error() }}</p>
+  }
+
+  <button type="submit" class="w-full bg-emerald-600 text-white py-2 rounded font-semibold">
+    Criar Loja
+  </button>
+</form>

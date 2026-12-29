@@ -1,0 +1,29 @@
+@if (store(); as s) {
+  <div class="max-w-2xl mx-auto p-6 space-y-4">
+    <div class="flex items-center justify-between">
+      <div>
+        <h1 class="text-2xl font-bold">{{ s.name }}</h1>
+        <p class="text-sm text-gray-500">{{ s.category }} • {{ s.location }}</p>
+      </div>
+      @if (s.verified) {
+        <span class="px-2 py-1 text-xs font-semibold bg-emerald-100 text-emerald-800 rounded-full">
+          Verificada
+        </span>
+      }
+    </div>
+
+    @if (s.description) {
+      <p class="text-gray-700">{{ s.description }}</p>
+    }
+
+    <a
+      [href]="'https://wa.me/' + cleanPhone(s.whatsapp)"
+      target="_blank"
+      class="inline-block bg-emerald-600 text-white px-4 py-2 rounded-lg font-medium"
+    >
+      Contactar no WhatsApp
+    </a>
+  </div>
+} @else {
+  <p class="p-6 text-center text-gray-500">A carregar loja...</p>
+}

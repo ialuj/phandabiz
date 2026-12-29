@@ -1,0 +1,42 @@
+<div
+  class="feed-container h-screen overflow-y-scroll snap-y snap-mandatory bg-black text-white"
+  (scroll)="onScroll($event)"
+>
+  @for (item of feedService.videos(); track item.videoId) {
+    <section
+      class="feed-slide relative h-screen w-full snap-start flex items-center justify-center"
+    >
+      <video
+        #videoEl
+        [src]="item.videoUrl"
+        [poster]="item.thumbnailUrl"
+        class="h-full w-full object-cover"
+        loop
+        playsinline
+        muted
+      ></video>
+
+      <div class="feed-overlay absolute bottom-6 left-4 right-4 flex justify-between items-end">
+        <div>
+          <a [routerLink]="['/store', item.storeId]" class="font-bold text-lg hover:underline">
+            {{ item.storeName }}
+          </a>
+          <p class="text-sm opacity-90">{{ item.title }}</p>
+        </div>
+
+        @if (item.productId) {
+          <a
+            [routerLink]="['/product', item.productId]"
+            class="bg-emerald-600 px-4 py-2 rounded-full font-semibold"
+          >
+            {{ item.productPrice }} {{ item.currency }} • {{ i18n.t('buyNow') }}
+          </a>
+        }
+      </div>
+    </section>
+  } @empty {
+    <div class="h-screen flex items-center justify-center text-gray-400">
+      Ainda não existem vídeos publicados no feed.
+    </div>
+  }
+</div>

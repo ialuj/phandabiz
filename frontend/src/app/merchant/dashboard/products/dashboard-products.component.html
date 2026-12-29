@@ -1,0 +1,76 @@
+<div class="space-y-8">
+  <form (ngSubmit)="create()" class="border rounded-xl p-5 space-y-4 bg-gray-50">
+    <h2 class="font-bold text-lg">Adicionar Produto ou Serviço</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <input
+        [(ngModel)]="form.name"
+        name="name"
+        placeholder="Nome do produto/serviço"
+        required
+        class="border p-2 rounded bg-white"
+      />
+      <input
+        [(ngModel)]="form.price"
+        name="price"
+        type="number"
+        min="0"
+        placeholder="Preço (MZN)"
+        required
+        class="border p-2 rounded bg-white"
+      />
+      <select [(ngModel)]="form.productType" name="productType" class="border p-2 rounded bg-white">
+        <option value="PHYSICAL">Produto Físico</option>
+        <option value="SERVICE">Serviço</option>
+      </select>
+      @if (form.productType === 'PHYSICAL') {
+        <input
+          [(ngModel)]="form.stock"
+          name="stock"
+          type="number"
+          min="0"
+          placeholder="Stock disponível"
+          class="border p-2 rounded bg-white"
+        />
+      }
+      <select
+        [(ngModel)]="form.videoId"
+        name="videoId"
+        class="border p-2 rounded bg-white md:col-span-2"
+      >
+        <option [ngValue]="null">Sem vídeo associado</option>
+        @for (v of videos(); track v.id) {
+          <option [ngValue]="v.id">{{ v.title }} ({{ v.status }})</option>
+        }
+      </select>
+    </div>
+    <textarea
+      [(ngModel)]="form.description"
+      name="description"
+      rows="2"
+      placeholder="Descrição"
+      class="w-full border p-2 rounded bg-white"
+    ></textarea>
+    <button type="submit" class="bg-emerald-600 text-white px-5 py-2 rounded-lg font-semibold">
+      Guardar Produto
+    </button>
+  </form>
+
+  <div class="space-y-3">
+    <h2 class="font-bold text-lg">Catálogo da Loja</h2>
+    @for (p of products(); track p.id) {
+      <div class="border rounded-lg p-4 flex items-center justify-between">
+        <div>
+          <p class="font-semibold">{{ p.name }}</p>
+          <p class="text-sm text-emerald-700 font-medium">
+            {{ p.price }} {{ p.currency }} • {{ p.productType }}
+          </p>
+        </div>
+        <span class="text-xs text-gray-500">
+          {{ p.productType === 'PHYSICAL' ? 'Stock: ' + (p.stock ?? 0) : 'Serviço' }}
+        </span>
+      </div>
+    } @empty {
+      <p class="text-sm text-gray-500">Ainda não tens produtos registados.</p>
+    }
+  </div>
+</div>

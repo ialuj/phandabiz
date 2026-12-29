@@ -1,0 +1,59 @@
+<div class="space-y-8">
+  <form (ngSubmit)="upload()" class="border rounded-xl p-5 space-y-4 bg-gray-50">
+    <h2 class="font-bold text-lg">Publicar Novo Vídeo (máx. 20s)</h2>
+    <input
+      [(ngModel)]="title"
+      name="title"
+      placeholder="Título do vídeo"
+      required
+      class="w-full border p-2 rounded bg-white"
+    />
+    <input
+      [(ngModel)]="caption"
+      name="caption"
+      placeholder="Descrição curta (opcional)"
+      class="w-full border p-2 rounded bg-white"
+    />
+    <input
+      type="file"
+      accept="video/mp4,video/webm,video/quicktime"
+      (change)="onFileSelected($event)"
+      class="block w-full text-sm"
+    />
+
+    @if (duration() > 0) {
+      <p class="text-xs text-gray-600">Duração detetada: {{ duration() }}s</p>
+    }
+    @if (error()) {
+      <p class="text-sm text-red-600">{{ error() }}</p>
+    }
+    @if (success()) {
+      <p class="text-sm text-emerald-700">{{ success() }}</p>
+    }
+
+    <button
+      type="submit"
+      [disabled]="uploading() || !selectedFile"
+      class="bg-emerald-600 text-white px-5 py-2 rounded-lg font-semibold disabled:opacity-50"
+    >
+      {{ uploading() ? 'A enviar vídeo...' : 'Enviar Vídeo' }}
+    </button>
+  </form>
+
+  <div class="space-y-3">
+    <h2 class="font-bold text-lg">Os Meus Vídeos</h2>
+    @for (v of videos(); track v.id) {
+      <div class="border rounded-lg p-4 flex items-center justify-between">
+        <div>
+          <p class="font-semibold">{{ v.title }}</p>
+          <p class="text-xs text-gray-500">
+            Visualizações: {{ v.viewCount }} • Gostos: {{ v.likeCount }}
+          </p>
+        </div>
+        <span class="px-2 py-1 text-xs font-semibold rounded bg-gray-200">{{ v.status }}</span>
+      </div>
+    } @empty {
+      <p class="text-sm text-gray-500">Ainda não publicaste nenhum vídeo.</p>
+    }
+  </div>
+</div>
