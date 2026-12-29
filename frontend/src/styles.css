@@ -1,1 +1,33 @@
 @import 'tailwindcss';
+
+:root {
+  /* Cores principais da marca */
+  --pb-primary: #10b981; /* Verde Esmeralda — ações de compra e destaque */
+  --pb-primary-hover: #059669;
+  --pb-accent: #f59e0b; /* Âmbar — ações de comerciante / "Quero Vender" */
+  --pb-accent-hover: #d97706;
+
+  /* Superfícies */
+  --pb-bg-dark: #09090b; /* Fundo profundo para o Feed de vídeos */
+  --pb-surface-dark: #18181b; /* Cartões e barras em modo escuro */
+  --pb-bg-light: #f8fafc; /* Fundo limpo para Dashboard, Loja e Checkout */
+  --pb-surface-light: #ffffff;
+
+  /* Texto e bordas */
+  --pb-text-light: #fafafa;
+  --pb-text-muted: #a1a1aa;
+  --pb-border-dark: rgba(255, 255, 255, 0.14);
+}
+
+body {
+  background-color: var(--pb-bg-light);
+  color: #0f172a;
+  margin: 0;
+  font-family:
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+}

@@ -5,8 +5,10 @@ import {
   OnDestroy,
   OnInit,
   QueryList,
+  ViewChild,
   ViewChildren,
   inject,
+  signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FeedService } from '../../core/services/feed.service';
@@ -21,14 +23,29 @@ import { I18nService } from '../../core/services/i18n.service';
 export class FeedComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly feedService = inject(FeedService);
   readonly i18n = inject(I18nService);
+
+  @ViewChild('feedContainer') feedContainer!: ElementRef<HTMLElement>;
+  @ViewChildren('slideEl') slideElements!: QueryList<ElementRef<HTMLElement>>;
   @ViewChildren('videoEl') videoElements!: QueryList<ElementRef<HTMLVideoElement>>;
+
+  readonly currentIndex = signal(0);
+  readonly isMuted = signal(true);
+  readonly isPaused = signal(false);
 
   private observer = new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {
         const video = entry.target as HTMLVideoElement;
-        if (entry.isIntersecting) video.play().catch(() => {});
-        else video.pause();
+        const index = Number(video.dataset['index'] ?? 0);
+
+        if (entry.isIntersecting) {
+          this.currentIndex.set(index);
+          this.isPaused.set(false);
+          video.muted = this.isMuted();
+          video.play().catch(() => {});
+        } else {
+          video.pause();
+        }
       });
     },
     { threshold: 0.7 },
@@ -45,6 +62,38 @@ export class FeedComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private observeAll(): void {
     this.videoElements.forEach((el) => this.observer.observe(el.nativeElement));
+  }
+
+  scrollTo(direction: 'up' | 'down'): void {
+    const slides = this.slideElements.toArray();
+    if (!slides.length) return;
+
+    const targetIndex =
+      direction === 'up'
+        ? Math.max(0, this.currentIndex() - 1)
+        : Math.min(slides.length - 1, this.currentIndex() + 1);
+
+    slides[targetIndex].nativeElement.scrollIntoView({ behavior: 'smooth' });
+
+    if (direction === 'down' && targetIndex >= slides.length - 2) {
+      this.feedService.loadNextPage();
+    }
+  }
+
+  toggleMute(): void {
+    const nextMuted = !this.isMuted();
+    this.isMuted.set(nextMuted);
+    this.videoElements.forEach((el) => (el.nativeElement.muted = nextMuted));
+  }
+
+  togglePlay(video: HTMLVideoElement): void {
+    if (video.paused) {
+      video.play().catch(() => {});
+      this.isPaused.set(false);
+    } else {
+      video.pause();
+      this.isPaused.set(true);
+    }
   }
 
   onScroll(event: Event): void {

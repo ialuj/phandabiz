@@ -31,7 +31,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 // Rotas públicas
                 .requestMatchers("/api/auth/**").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/feed", "/api/products/**", "/api/stores/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/videos/feed", "/api/products/**", "/api/stores/**").permitAll()
 
                 // Rotas exclusivas para MERCHANT
                 .requestMatchers("/api/videos/upload-url", "/api/videos/*/confirm", "/api/videos/my").hasRole("MERCHANT")

@@ -1,42 +1,140 @@
-<div
-  class="feed-container h-screen overflow-y-scroll snap-y snap-mandatory bg-black text-white"
-  (scroll)="onScroll($event)"
->
-  @for (item of feedService.videos(); track item.videoId) {
+<div #feedContainer class="feed-container snap-y snap-mandatory" (scroll)="onScroll($event)">
+  @for (item of feedService.videos(); track item.videoId; let i = $index) {
     <section
-      class="feed-slide relative h-screen w-full snap-start flex items-center justify-center"
+      #slideEl
+      class="feed-slide relative w-full snap-start flex items-center justify-center"
     >
       <video
         #videoEl
+        [attr.data-index]="i"
         [src]="item.videoUrl"
         [poster]="item.thumbnailUrl"
-        class="h-full w-full object-cover"
+        (click)="togglePlay(videoEl)"
+        class="feed-video"
         loop
         playsinline
-        muted
+        [muted]="isMuted()"
       ></video>
 
-      <div class="feed-overlay absolute bottom-6 left-4 right-4 flex justify-between items-end">
-        <div>
-          <a [routerLink]="['/store', item.storeId]" class="font-bold text-lg hover:underline">
+      <!-- Gradiente inferior para garantir contraste -->
+      <div class="feed-gradient pointer-events-none"></div>
+
+      <!-- Indicador discreto de pausa -->
+      @if (isPaused() && currentIndex() === i) {
+        <div class="pause-indicator pointer-events-none">
+          <svg viewBox="0 0 24 24" fill="currentColor" class="w-10 h-10">
+            <path d="M8 5v14l11-7z" />
+          </svg>
+        </div>
+      }
+
+      <!-- Controlos laterais: Subir, Descer e Som -->
+      <div class="side-controls">
+        <button
+          type="button"
+          class="nav-icon-btn"
+          [disabled]="i === 0"
+          (click)="scrollTo('up')"
+          aria-label="Vídeo anterior"
+          title="Vídeo anterior"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            class="w-5 h-5"
+          >
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          class="nav-icon-btn"
+          [disabled]="i === feedService.videos().length - 1"
+          (click)="scrollTo('down')"
+          aria-label="Próximo vídeo"
+          title="Próximo vídeo"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            class="w-5 h-5"
+          >
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          class="nav-icon-btn mt-2"
+          (click)="toggleMute()"
+          [attr.aria-label]="isMuted() ? 'Ativar som' : 'Silenciar'"
+          [title]="isMuted() ? 'Ativar som' : 'Silenciar'"
+        >
+          @if (isMuted()) {
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              class="w-5 h-5"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"
+              />
+            </svg>
+          } @else {
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              class="w-5 h-5"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"
+              />
+            </svg>
+          }
+        </button>
+      </div>
+
+      <!-- Informação da loja + Botão Preço • Comprar / Contratar (em TODOS os posts) -->
+      <div class="feed-overlay">
+        <div class="feed-meta">
+          <a [routerLink]="['/store', item.storeId]" class="store-name">
             {{ item.storeName }}
           </a>
-          <p class="text-sm opacity-90">{{ item.title }}</p>
+          <p class="video-title">{{ item.title }}</p>
         </div>
 
-        @if (item.productId) {
-          <a
-            [routerLink]="['/product', item.productId]"
-            class="bg-emerald-600 px-4 py-2 rounded-full font-semibold"
-          >
-            {{ item.productPrice }} {{ item.currency }} • {{ i18n.t('buyNow') }}
-          </a>
-        }
+        <a
+          [routerLink]="item.productId ? ['/product', item.productId] : ['/store', item.storeId]"
+          class="buy-cta"
+        >
+          <span class="price-tag">
+            @if (item.productPrice != null) {
+              {{ item.productPrice }} {{ item.currency || 'MZN' }}
+            } @else {
+              Sob consulta
+            }
+          </span>
+          <span class="cta-dot">•</span>
+          <span>{{ i18n.t('buyNow') }}</span>
+        </a>
       </div>
     </section>
   } @empty {
-    <div class="h-screen flex items-center justify-center text-gray-400">
-      Ainda não existem vídeos publicados no feed.
+    <div class="empty-feed">
+      <p>Ainda não existem vídeos publicados no feed.</p>
     </div>
   }
 </div>

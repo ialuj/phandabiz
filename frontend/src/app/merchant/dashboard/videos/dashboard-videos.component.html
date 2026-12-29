@@ -1,40 +1,41 @@
 <div class="space-y-8">
-  <form (ngSubmit)="upload()" class="border rounded-xl p-5 space-y-4 bg-gray-50">
+  <form (ngSubmit)="upload()" class="border rounded-xl p-5 space-y-4 bg-white shadow-sm">
     <h2 class="font-bold text-lg">Publicar Novo Vídeo (máx. 20s)</h2>
+
     <input
       [(ngModel)]="title"
       name="title"
       placeholder="Título do vídeo"
       required
-      class="w-full border p-2 rounded bg-white"
+      class="w-full border p-2.5 rounded-lg bg-slate-50"
     />
     <input
       [(ngModel)]="caption"
       name="caption"
       placeholder="Descrição curta (opcional)"
-      class="w-full border p-2 rounded bg-white"
+      class="w-full border p-2.5 rounded-lg bg-slate-50"
     />
     <input
       type="file"
       accept="video/mp4,video/webm,video/quicktime"
       (change)="onFileSelected($event)"
-      class="block w-full text-sm"
+      class="block w-full text-sm text-slate-600"
     />
 
     @if (duration() > 0) {
-      <p class="text-xs text-gray-600">Duração detetada: {{ duration() }}s</p>
+      <p class="text-xs text-slate-600">Duração detetada: {{ duration() }}s</p>
     }
     @if (error()) {
       <p class="text-sm text-red-600">{{ error() }}</p>
     }
     @if (success()) {
-      <p class="text-sm text-emerald-700">{{ success() }}</p>
+      <p class="text-sm text-emerald-700 font-medium">{{ success() }}</p>
     }
 
     <button
       type="submit"
       [disabled]="uploading() || !selectedFile"
-      class="bg-emerald-600 text-white px-5 py-2 rounded-lg font-semibold disabled:opacity-50"
+      class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-lg font-semibold disabled:opacity-50 transition"
     >
       {{ uploading() ? 'A enviar vídeo...' : 'Enviar Vídeo' }}
     </button>
@@ -42,18 +43,81 @@
 
   <div class="space-y-3">
     <h2 class="font-bold text-lg">Os Meus Vídeos</h2>
+
     @for (v of videos(); track v.id) {
-      <div class="border rounded-lg p-4 flex items-center justify-between">
-        <div>
-          <p class="font-semibold">{{ v.title }}</p>
-          <p class="text-xs text-gray-500">
-            Visualizações: {{ v.viewCount }} • Gostos: {{ v.likeCount }}
-          </p>
-        </div>
-        <span class="px-2 py-1 text-xs font-semibold rounded bg-gray-200">{{ v.status }}</span>
+      <div class="border rounded-xl p-4 bg-white space-y-3">
+        @if (editingVideoId() === v.id) {
+          <div class="space-y-2.5">
+            <input
+              [(ngModel)]="editVideoForm.title"
+              [name]="'editTitle_' + v.id"
+              placeholder="Título do vídeo"
+              required
+              class="w-full border p-2 rounded-lg text-sm bg-slate-50"
+            />
+            <input
+              [(ngModel)]="editVideoForm.caption"
+              [name]="'editCaption_' + v.id"
+              placeholder="Descrição curta (opcional)"
+              class="w-full border p-2 rounded-lg text-sm bg-slate-50"
+            />
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                (click)="saveVideoEdit(v.id)"
+                class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-1.5 rounded-lg text-xs font-semibold"
+              >
+                Guardar
+              </button>
+              <button
+                type="button"
+                (click)="cancelEditVideo()"
+                class="border px-3.5 py-1.5 rounded-lg text-xs text-slate-600 hover:bg-slate-50"
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        } @else {
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <p class="font-semibold">{{ v.title }}</p>
+                <span
+                  class="px-2 py-0.5 text-[11px] font-semibold rounded bg-slate-100 text-slate-700"
+                >
+                  {{ v.status }}
+                </span>
+              </div>
+              @if (v.caption) {
+                <p class="text-xs text-slate-600 mt-0.5">{{ v.caption }}</p>
+              }
+              <p class="text-xs text-slate-500 mt-1">
+                Visualizações: {{ v.viewCount }} • Gostos: {{ v.likeCount }}
+              </p>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                (click)="startEditVideo(v)"
+                class="text-xs px-2.5 py-1.5 rounded-lg border text-slate-700 hover:bg-slate-50"
+              >
+                Editar
+              </button>
+              <button
+                type="button"
+                (click)="deleteVideo(v)"
+                class="text-xs px-2.5 py-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50"
+              >
+                Apagar
+              </button>
+            </div>
+          </div>
+        }
       </div>
     } @empty {
-      <p class="text-sm text-gray-500">Ainda não publicaste nenhum vídeo.</p>
+      <p class="text-sm text-slate-500">Ainda não publicaste nenhum vídeo.</p>
     }
   </div>
 </div>

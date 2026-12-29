@@ -1,3 +1,46 @@
 .app-header {
-  height: 3rem;
+  height: 3.5rem;
+  background: rgba(9, 9, 11, 0.82);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--pb-border-dark);
+}
+
+.brand-logo {
+  color: var(--pb-text-light);
+
+  .brand-accent {
+    color: var(--pb-primary);
+  }
+}
+
+.lang-btn {
+  border: 1px solid var(--pb-border-dark);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--pb-text-light);
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.14);
+  }
+}
+
+.btn-primary {
+  background-color: var(--pb-primary);
+  color: #ffffff;
+
+  &:hover {
+    background-color: var(--pb-primary-hover);
+  }
+}
+
+.btn-accent {
+  background-color: var(--pb-accent);
+  color: #09090b;
+
+  &:hover {
+    background-color: var(--pb-accent-hover);
+  }
+}
+
+.app-main {
+  padding-top: 3.5rem;
 }

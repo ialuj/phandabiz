@@ -1,36 +1,48 @@
 <header
-  class="app-header fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-4 py-2 bg-black/75 text-white backdrop-blur"
+  class="app-header fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-4 text-white"
 >
-  <a routerLink="/feed" class="font-bold text-lg text-emerald-400">PhandaBiz</a>
+  <a routerLink="/feed" class="brand-logo font-extrabold text-xl tracking-tight">
+    Phanda<span class="brand-accent">Biz</span>
+  </a>
 
-  <nav class="flex items-center gap-3 text-sm">
+  <nav class="flex items-center gap-2.5 text-sm">
     <button
       (click)="i18n.toggle()"
-      class="px-2 py-1 border border-white/30 rounded uppercase text-xs"
+      class="lang-btn px-2.5 py-1 rounded-md uppercase text-xs font-semibold"
     >
       {{ i18n.lang() }}
     </button>
 
     @if (!auth.isAuthenticated()) {
-      <a routerLink="/auth/login" class="hover:underline">{{ i18n.t('login') }}</a>
-      <a routerLink="/auth/register" class="bg-emerald-600 px-3 py-1 rounded font-medium">{{
-        i18n.t('register')
-      }}</a>
+      <a routerLink="/auth/login" class="px-2 py-1 text-zinc-200 hover:text-white transition">
+        {{ i18n.t('login') }}
+      </a>
+      <a
+        routerLink="/auth/register"
+        class="btn-primary px-3.5 py-1.5 rounded-lg font-semibold transition"
+      >
+        {{ i18n.t('register') }}
+      </a>
     } @else {
       @if (auth.isMerchant()) {
-        <a routerLink="/dashboard" class="bg-emerald-600 px-3 py-1 rounded font-medium">{{
-          i18n.t('dashboard')
-        }}</a>
+        <a
+          routerLink="/dashboard"
+          class="btn-primary px-3.5 py-1.5 rounded-lg font-semibold transition"
+        >
+          {{ i18n.t('dashboard') }}
+        </a>
       } @else {
-        <a routerLink="/sell" class="bg-amber-500 text-black px-3 py-1 rounded font-medium">{{
-          i18n.t('wantToSell')
-        }}</a>
+        <a routerLink="/sell" class="btn-accent px-3.5 py-1.5 rounded-lg font-semibold transition">
+          {{ i18n.t('wantToSell') }}
+        </a>
       }
-      <button (click)="auth.logout()" class="text-xs opacity-80 hover:opacity-100">Sair</button>
+      <button (click)="auth.logout()" class="text-xs text-zinc-300 hover:text-white px-1.5 py-1">
+        {{ i18n.t('logout') }}
+      </button>
     }
   </nav>
 </header>
 
-<main class="pt-12">
+<main class="app-main">
   <router-outlet />
 </main>

@@ -31,5 +31,6 @@ public interface VideoRepository extends JpaRepository<Video, UUID> {
         countQuery = "SELECT COUNT(*) FROM videos WHERE status = 'READY'",
         nativeQuery = true)
     Page<Video> findRankedFeed(Pageable pageable);
+    
 }
 

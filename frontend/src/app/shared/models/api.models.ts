@@ -17,21 +17,29 @@ export interface MerchantVideo {
   viewCount: number;
   likeCount: number;
   createdAt: string;
+  caption?: string | null;
+}
+
+export interface ImageUploadUrlResponse {
+  imageId: string;
+  uploadUrl: string;
+  imageUrl: string;
 }
 
 export interface ProductDetail {
   id: string;
+  storeId: string;
+  storeName: string;
+  storeWhatsapp: string;
+  videoId?: string | null;
+  videoUrl?: string | null;
+  imageUrls?: string[];
   name: string;
-  description?: string;
+  description: string;
   price: number;
   currency: string;
   productType: 'PHYSICAL' | 'SERVICE';
   stock?: number | null;
-  status: 'ACTIVE' | 'INACTIVE';
-  storeId: string;
-  storeName: string;
-  storeWhatsapp: string;
-  videoUrl?: string;
 }
 
 export interface OrderResponse {

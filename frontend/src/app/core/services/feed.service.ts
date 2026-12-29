@@ -37,7 +37,7 @@ export class FeedService {
     if (this.loading() || !this.hasMore) return;
     this.loading.set(true);
 
-    this.http.get<PageResponse<FeedItem>>(`/api/feed?page=${this.page}&size=10`).subscribe({
+    this.http.get<PageResponse<FeedItem>>(`/api/videos/feed?page=${this.page}&size=10`).subscribe({
       next: (res) => {
         this.videos.update((curr) => [...curr, ...res.content]);
         this.hasMore = !res.last;

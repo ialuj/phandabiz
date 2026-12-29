@@ -76,4 +76,28 @@ export class DashboardVideosComponent implements OnInit {
       this.uploading.set(false);
     }
   }
+
+  readonly editingVideoId = signal<string | null>(null);
+  editVideoForm = { title: '', caption: '' };
+
+  startEditVideo(v: MerchantVideo): void {
+    this.editingVideoId.set(v.id);
+    this.editVideoForm = { title: v.title, caption: v.caption || '' };
+  }
+
+  cancelEditVideo(): void {
+    this.editingVideoId.set(null);
+  }
+
+  saveVideoEdit(videoId: string): void {
+    this.merchantService.updateVideo(videoId, this.editVideoForm).subscribe(() => {
+      this.editingVideoId.set(null);
+      this.loadVideos();
+    });
+  }
+
+  deleteVideo(v: MerchantVideo): void {
+    if (!confirm(`Apagar o vídeo "${v.title}"? Esta ação não pode ser desfeita.`)) return;
+    this.merchantService.deleteVideo(v.id).subscribe(() => this.loadVideos());
+  }
 }
