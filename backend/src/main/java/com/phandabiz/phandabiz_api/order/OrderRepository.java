@@ -25,7 +25,7 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
 	long countByStoreIdAndStatus(UUID storeId, OrderStatus status);
 
 	@Query("""
-			SELECT COALESCE(SUM(o.totalAmount), 0) FROM Order o
+			SELECT COALESCE(SUM(o.total), 0) FROM Order o
 			WHERE o.store.id = :storeId AND o.status = :completedStatus
 			""")
 	BigDecimal sumTotalByStoreIdAndStatus(@Param("storeId") UUID storeId,
@@ -40,12 +40,5 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
 	List<Order> findByStoreIdPendingFirst(@Param("storeId") UUID storeId, @Param("pendingStatus") String pendingStatus);
 
 	long countByStoreIdAndStatus(UUID storeId, String status);
-
-	@Query("""
-			SELECT COALESCE(SUM(o.totalAmount), 0) FROM Order o
-			WHERE o.store.id = :storeId AND o.status = :completedStatus
-			""")
-	BigDecimal sumTotalByStoreIdAndStatus(@Param("storeId") UUID storeId,
-			@Param("completedStatus") String completedStatus);
 
 }

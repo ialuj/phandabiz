@@ -8,6 +8,7 @@ import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,19 +19,22 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
-import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/api/orders")
-@RequiredArgsConstructor
 public class OrderController {
 
-	@Autowired
+    @Autowired
     private OrderService orderService;
+    
+    @Autowired
+    private OrderNotificationService orderNotificationService;
 
     public record CreateOrderRequest(
         @NotNull UUID productId,
@@ -61,11 +65,6 @@ public class OrderController {
     public List<OrderResponse> getStoreOrders(@AuthenticationPrincipal UUID userId) {
         return orderService.getStoreOrders(userId);
     }
-    
-    @GetMapping("/store")
-    public ResponseEntity<List<OrderResponse>> getStoreOrders(Principal principal) {
-        return ResponseEntity.ok(orderService.getStoreOrders(principal.getName()));
-    }
 
     @GetMapping("/store/summary")
     public ResponseEntity<StoreOrdersSummary> getStoreSummary(Principal principal) {
@@ -79,6 +78,14 @@ public class OrderController {
             Principal principal) {
         return ResponseEntity.ok(orderService.updateOrderStatus(orderId, req.status(), principal.getName()));
     }
-
+    
+    @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter streamOrders(
+            @AuthenticationPrincipal UUID userId,
+            HttpServletResponse response) {
+        // Evita buffer em proxies como nginx e Cloudflare
+        response.setHeader("X-Accel-Buffering", "no");
+        response.setHeader("Cache-Control", "no-cache");
+        return orderNotificationService.subscribe(userId);
+    }
 }
-

@@ -10,7 +10,8 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { AuthService } from '../../core/services/auth.service';
 import { FeedService } from '../../core/services/feed.service';
 import { I18nService } from '../../core/services/i18n.service';
 
@@ -23,6 +24,8 @@ import { I18nService } from '../../core/services/i18n.service';
 export class FeedComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly feedService = inject(FeedService);
   readonly i18n = inject(I18nService);
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
 
   @ViewChild('feedContainer') feedContainer!: ElementRef<HTMLElement>;
   @ViewChildren('slideEl') slideElements!: QueryList<ElementRef<HTMLElement>>;
@@ -62,6 +65,21 @@ export class FeedComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private observeAll(): void {
     this.videoElements.forEach((el) => this.observer.observe(el.nativeElement));
+  }
+
+  buyProduct(productId: string | null | undefined, storeId: string): void {
+    const targetUrl = this.router.serializeUrl(
+      this.router.createUrlTree(productId ? ['/product', productId] : ['/store', storeId]),
+    );
+
+    if (!this.auth.isAuthenticated()) {
+      this.router.navigate(['/auth/login'], {
+        queryParams: { returnUrl: targetUrl },
+      });
+      return;
+    }
+
+    this.router.navigateByUrl(targetUrl);
   }
 
   scrollTo(direction: 'up' | 'down'): void {

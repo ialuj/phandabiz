@@ -2,6 +2,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { MerchantService } from '../../../core/services/merchant.service';
 import { OrderResponse } from '../../../shared/models/api.models';
+import { PushNotificationService } from '../../../core/services/push-notification.service';
 
 @Component({
   selector: 'app-dashboard-orders',
@@ -27,8 +28,11 @@ export class DashboardOrdersComponent implements OnInit {
     });
   });
 
+  readonly pushService = inject(PushNotificationService);
+
   ngOnInit(): void {
     this.loadOrders();
+    void this.pushService.syncStatus();
   }
 
   loadOrders(): void {
@@ -49,13 +53,13 @@ export class DashboardOrdersComponent implements OnInit {
   }
 
   markAsAttended(order: OrderResponse): void {
-    this.updatingId.set(order.id);
+    this.updatingId.set(order.orderId);
     this.error.set('');
 
-    this.merchantService.updateOrderStatus(order.id, 'COMPLETED').subscribe({
+    this.merchantService.updateOrderStatus(order.orderId, 'FULFILLED').subscribe({
       next: (updated) => {
         this.rawOrders.update((list) =>
-          list.map((item) => (item.id === updated.id ? updated : item)),
+          list.map((item) => (item.orderId === updated.orderId ? updated : item)),
         );
         this.updatingId.set(null);
       },

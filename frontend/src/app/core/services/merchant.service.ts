@@ -170,4 +170,113 @@ export class MerchantService {
       .patch<OrderResponse>(`/api/orders/${orderId}/status`, { status })
       .pipe(tap(() => this.refreshStoreSummary().subscribe({ error: () => {} })));
   }
+
+  clearStoreSummary(): void {
+    this.storeSummary.set({
+      pendingCount: 0,
+      completedCount: 0,
+      walletTotal: 0,
+      currency: 'MZN',
+    });
+  }
+
+  // No MerchantService (merchant.service.ts):
+  readonly latestOrderAlert = signal<{
+    orderId: string;
+    productName: string;
+    quantity: number;
+    total: number;
+    currency: string;
+  } | null>(null);
+
+  connectOrderStream(getToken: () => string | null): () => void {
+    const controller = new AbortController();
+    let stopped = false;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const connect = async () => {
+      if (stopped) return;
+
+      const headers: Record<string, string> = {
+        Accept: 'text/event-stream',
+      };
+      const token = getToken();
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+
+      try {
+        const response = await fetch('/api/orders/stream', {
+          headers,
+          credentials: 'include', // compatível também se usares cookies HttpOnly
+          signal: controller.signal,
+        });
+
+        // Não insistir se a sessão expirou ou o utilizador não tem acesso
+        if (response.status === 401 || response.status === 403) {
+          return;
+        }
+        if (!response.ok || !response.body) {
+          throw new Error(`SSE HTTP ${response.status}`);
+        }
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+
+        while (!stopped) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          buffer += decoder.decode(value, { stream: true });
+          const blocks = buffer.split(/\r?\n\r?\n/);
+          buffer = blocks.pop() ?? '';
+
+          for (const block of blocks) {
+            if (/^event:\s*new-order$/m.test(block)) {
+              const dataMatch = block.match(/^data:\s*(.+)$/m);
+              if (dataMatch) {
+                const payload = JSON.parse(dataMatch[1]);
+                this.latestOrderAlert.set(payload);
+                this.showInBrowserNotification(payload);
+              }
+              this.refreshStoreSummary().subscribe({ error: () => {} });
+            }
+          }
+        }
+      } catch {
+        if (stopped || controller.signal.aborted) return;
+      }
+
+      // Reconecta após 5s se a ligação 3G cair
+      if (!stopped) {
+        retryTimer = setTimeout(connect, 5_000);
+      }
+    };
+
+    connect();
+
+    return () => {
+      stopped = true;
+      if (retryTimer) clearTimeout(retryTimer);
+      controller.abort();
+    };
+  }
+
+  private showInBrowserNotification(order: {
+    productName: string;
+    quantity: number;
+    total: number;
+    currency: string;
+  }): void {
+    if ('Notification' in window && Notification.permission === 'granted') {
+      const n = new Notification('Novo pedido recebido!', {
+        body: `${order.quantity}x ${order.productName} — ${order.total} ${order.currency}`,
+      });
+      n.onclick = () => {
+        window.focus();
+        window.location.href = '/dashboard/orders';
+      };
+    }
+  }
 }

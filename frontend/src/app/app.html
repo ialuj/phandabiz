@@ -1,11 +1,11 @@
 <header
   class="app-header fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-4 text-white"
 >
-  <a routerLink="/feed" class="brand-logo font-extrabold text-xl tracking-tight">
+  <a routerLink="/feed" class="brand-logo font-extrabold text-xl tracking-tight shrink-0">
     Phanda<span class="brand-accent">Biz</span>
   </a>
 
-  <nav class="flex items-center gap-2.5 text-sm">
+  <nav class="flex items-center gap-2 sm:gap-2.5 text-sm">
     <button
       (click)="i18n.toggle()"
       class="lang-btn px-2.5 py-1 rounded-md uppercase text-xs font-semibold"
@@ -26,8 +26,84 @@
     } @else {
       @if (auth.isMerchant()) {
         <a
+          routerLink="/dashboard/orders"
+          style="
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 34px;
+            height: 34px;
+            min-width: 34px;
+            border-radius: 9999px;
+            text-decoration: none;
+            flex-shrink: 0;
+            transition: background-color 0.15s ease;
+          "
+          [style.backgroundColor]="
+            merchantService.pendingOrdersCount() > 0
+              ? 'rgba(245, 158, 11, 0.22)'
+              : 'rgba(255, 255, 255, 0.1)'
+          "
+          [style.color]="merchantService.pendingOrdersCount() > 0 ? '#fbbf24' : '#e4e4e7'"
+          [attr.aria-label]="
+            merchantService.pendingOrdersCount() > 0
+              ? merchantService.pendingOrdersCount() + ' pedido(s) pendente(s). Abrir pedidos.'
+              : 'Pedidos'
+          "
+          [title]="
+            merchantService.pendingOrdersCount() > 0
+              ? merchantService.pendingOrdersCount() + ' pedido(s) pendente(s)'
+              : 'Pedidos'
+          "
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            width="18"
+            height="18"
+            style="display: block; width: 18px; height: 18px; flex-shrink: 0"
+            aria-hidden="true"
+          >
+            <path
+              fill="currentColor"
+              d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"
+            />
+          </svg>
+
+          @if (merchantService.pendingOrdersCount() > 0) {
+            <span
+              style="
+                position: absolute;
+                top: -4px;
+                right: -4px;
+                min-width: 17px;
+                height: 17px;
+                padding: 0 4px;
+                border-radius: 9999px;
+                background-color: #dc2626;
+                color: #ffffff;
+                font-size: 10px;
+                font-weight: 700;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                line-height: 1;
+                box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+              "
+            >
+              {{
+                merchantService.pendingOrdersCount() > 99
+                  ? '99+'
+                  : merchantService.pendingOrdersCount()
+              }}
+            </span>
+          }
+        </a>
+
+        <a
           routerLink="/dashboard"
-          class="btn-primary px-3.5 py-1.5 rounded-lg font-semibold transition"
+          class="btn-primary px-3 sm:px-3.5 py-1.5 rounded-lg font-semibold transition"
         >
           {{ i18n.t('dashboard') }}
         </a>

@@ -116,10 +116,7 @@
           <p class="video-title">{{ item.title }}</p>
         </div>
 
-        <a
-          [routerLink]="item.productId ? ['/product', item.productId] : ['/store', item.storeId]"
-          class="buy-cta"
-        >
+        <button type="button" (click)="buyProduct(item.productId, item.storeId)" class="buy-cta">
           <span class="price-tag">
             @if (item.productPrice != null) {
               {{ item.productPrice }} {{ item.currency || 'MZN' }}
@@ -129,7 +126,7 @@
           </span>
           <span class="cta-dot">•</span>
           <span>{{ i18n.t('buyNow') }}</span>
-        </a>
+        </button>
       </div>
     </section>
   } @empty {

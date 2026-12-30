@@ -8,5 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface StoreRepository extends JpaRepository<Store, UUID> {
     Optional<Store> findByOwnerId(UUID ownerId);
     boolean existsByOwnerId(UUID ownerId);
+    
+    Optional<Store> findByOwnerPhone(String phone);
 }
 

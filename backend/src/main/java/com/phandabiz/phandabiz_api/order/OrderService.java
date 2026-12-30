@@ -3,10 +3,10 @@ package com.phandabiz.phandabiz_api.order;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,26 +19,26 @@ import com.phandabiz.phandabiz_api.store.StoreRepository;
 import com.phandabiz.phandabiz_api.user.User;
 import com.phandabiz.phandabiz_api.user.UserRepository;
 
-import lombok.RequiredArgsConstructor;
-
 @Service
-@RequiredArgsConstructor
 public class OrderService {
 
-	@Autowired
+    @Autowired
     private OrderRepository orderRepository;
-	
-	@Autowired
+
+    @Autowired
     private ProductRepository productRepository;
-	
-	@Autowired
+
+    @Autowired
     private UserRepository userRepository;
-	
-	@Autowired
+
+    @Autowired
     private StoreRepository storeRepository;
+    
+    @Autowired
+    private ApplicationEventPublisher eventPublisher;
 
     @Transactional
-    public OrderController.OrderResponse createOrder(UUID userId, OrderController.CreateOrderRequest req) {
+    public OrderResponse createOrder(UUID userId, OrderController.CreateOrderRequest req) {
         User customer = userRepository.findById(userId)
             .orElseThrow(() -> new ResourceNotFoundException("Utilizador não encontrado."));
 
@@ -66,39 +66,45 @@ public class OrderService {
             .quantity(req.quantity())
             .unitPrice(product.getPrice())
             .total(total)
-            .status(Order.Status.PENDING)
+            .status(OrderStatus.PENDING)
             .build());
+        
+     // Dentro de createOrder, após guardar o 'order':
+        UUID merchantUserId = product.getStore().getOwner().getId();
+        eventPublisher.publishEvent(new NewOrderEvent(
+            merchantUserId,
+            order.getId(),
+            product.getName(),
+            order.getQuantity(),
+            order.getTotal(),
+            product.getCurrency()
+        ));
 
         return toResponse(order);
     }
 
     @Transactional(readOnly = true)
-    public List<OrderController.OrderResponse> getCustomerOrders(UUID userId) {
+    public List<OrderResponse> getCustomerOrders(UUID userId) {
         return orderRepository.findByCustomerIdOrderByCreatedAtDesc(userId)
-            .stream().map(this::toResponse).toList();
+            .stream()
+            .map(this::toResponse)
+            .toList();
     }
 
     @Transactional(readOnly = true)
-    public List<OrderController.OrderResponse> getStoreOrders(UUID userId) {
+    public List<OrderResponse> getStoreOrders(UUID userId) {
         Store store = storeRepository.findByOwnerId(userId)
             .orElseThrow(() -> new ResourceNotFoundException("Loja não encontrada."));
-        return orderRepository.findByStoreIdOrderByCreatedAtDesc(store.getId())
-            .stream().map(this::toResponse).toList();
+        return orderRepository.findByStoreIdPendingFirst(store.getId(), OrderStatus.PENDING)
+            .stream()
+            .map(this::toResponse)
+            .toList();
     }
 
-    private OrderController.OrderResponse toResponse(Order o) {
-        return new OrderController.OrderResponse(
-            o.getId(), o.getProduct().getId(), o.getProduct().getName(),
-            o.getQuantity(), o.getUnitPrice(), o.getTotal(),
-            o.getProduct().getCurrency(), o.getStatus(), o.getCreatedAt()
-        );
-    }
-    
     @Transactional(readOnly = true)
     public List<OrderResponse> getStoreOrders(String principalName) {
         Store store = getOwnedStore(principalName);
-        return orderRepository
-            .findByStoreIdPendingFirst(store.getId(), Order.OrderStatus.PENDING)
+        return orderRepository.findByStoreIdPendingFirst(store.getId(), OrderStatus.PENDING)
             .stream()
             .map(this::toResponse)
             .toList();
@@ -109,23 +115,24 @@ public class OrderService {
         Store store = getOwnedStore(principalName);
 
         long pendingCount = orderRepository.countByStoreIdAndStatus(
-            store.getId(), Order.OrderStatus.PENDING
+            store.getId(), OrderStatus.PENDING
         );
-        long completedCount = orderRepository.countByStoreIdAndStatus(
-            store.getId(), Order.OrderStatus.COMPLETED
+        long fulfilledCount = orderRepository.countByStoreIdAndStatus(
+            store.getId(), OrderStatus.COMPLETED
         );
-        BigDecimal walletTotal = orderRepository.sumTotalByStoreIdAndStatus(
-            store.getId(), Order.OrderStatus.COMPLETED
+        BigDecimal sum = orderRepository.sumTotalByStoreIdAndStatus(
+            store.getId(), OrderStatus.COMPLETED
         );
+        BigDecimal walletTotal = sum != null ? sum : BigDecimal.ZERO;
 
-        return new StoreOrdersSummary(pendingCount, completedCount, walletTotal, "MZN");
+        return new StoreOrdersSummary(pendingCount, fulfilledCount, walletTotal, "MZN");
     }
 
     @Transactional
-    public OrderResponse updateOrderStatus(UUID orderId, Order.OrderStatus newStatus, String principalName) {
+    public OrderResponse updateOrderStatus(UUID orderId, OrderStatus newStatus, String principalName) {
         Store store = getOwnedStore(principalName);
         Order order = orderRepository.findById(orderId)
-            .orElseThrow(() -> new IllegalArgumentException("Pedido não encontrado."));
+            .orElseThrow(() -> new ResourceNotFoundException("Pedido não encontrado."));
 
         if (!order.getStore().getId().equals(store.getId())) {
             throw new SecurityException("Não tens permissão para alterar este pedido.");
@@ -137,7 +144,6 @@ public class OrderService {
     }
 
     private Store getOwnedStore(String principalName) {
-        // Se já tens um método semelhante no StoreRepository (ex: findByOwnerPhone / findByOwnerId), reutiliza-o
         return storeRepository.findByOwnerPhone(principalName)
             .or(() -> {
                 try {
@@ -146,51 +152,14 @@ public class OrderService {
                     return Optional.empty();
                 }
             })
-            .orElseThrow(() -> new IllegalArgumentException("Loja não encontrada para este utilizador."));
-    }
-    
-    private static final Set<String> ALLOWED_STATUSES = Set.of("PENDING", "COMPLETED", "CANCELLED");
-
-    @Transactional(readOnly = true)
-    public List<OrderResponse> getStoreOrders(String principalName) {
-        Store store = getOwnedStore(principalName);
-        return orderRepository
-            .findByStoreIdPendingFirst(store.getId(), "PENDING")
-            .stream()
-            .map(this::toResponse)
-            .toList();
+            .orElseThrow(() -> new ResourceNotFoundException("Loja não encontrada para este utilizador."));
     }
 
-    @Transactional(readOnly = true)
-    public StoreOrdersSummary getStoreSummary(String principalName) {
-        Store store = getOwnedStore(principalName);
-
-        long pendingCount = orderRepository.countByStoreIdAndStatus(store.getId(), "PENDING");
-        long completedCount = orderRepository.countByStoreIdAndStatus(store.getId(), "COMPLETED");
-        BigDecimal walletTotal = orderRepository.sumTotalByStoreIdAndStatus(store.getId(), "COMPLETED");
-
-        return new StoreOrdersSummary(pendingCount, completedCount, walletTotal, "MZN");
+    private OrderResponse toResponse(Order o) {
+        return new OrderResponse(
+            o.getId(), o.getProduct().getId(), o.getProduct().getName(),
+            o.getQuantity(), o.getUnitPrice(), o.getTotal(),
+            o.getProduct().getCurrency(), o.getStatus(), o.getCreatedAt()
+        );
     }
-
-    @Transactional
-    public OrderResponse updateOrderStatus(UUID orderId, String newStatus, String principalName) {
-        String normalized = newStatus.trim().toUpperCase();
-        if (!ALLOWED_STATUSES.contains(normalized)) {
-            throw new IllegalArgumentException("Estado de pedido inválido: " + newStatus);
-        }
-
-        Store store = getOwnedStore(principalName);
-        Order order = orderRepository.findById(orderId)
-            .orElseThrow(() -> new IllegalArgumentException("Pedido não encontrado."));
-
-        if (!order.getStore().getId().equals(store.getId())) {
-            throw new SecurityException("Não tens permissão para alterar este pedido.");
-        }
-
-        order.setStatus(normalized);
-        orderRepository.save(order);
-        return toResponse(order);
-    }
-
-
 }

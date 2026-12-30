@@ -59,6 +59,12 @@ export class AuthService {
   }
 
   logout(): void {
+    /*this.storeSummary.set({
+      pendingCount: 0,
+      completedCount: 0,
+      walletTotal: 0,
+      currency: 'MZN',
+    });*/
     localStorage.removeItem('pb_token');
     localStorage.removeItem('pb_role');
     localStorage.removeItem('pb_name');

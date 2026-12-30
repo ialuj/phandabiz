@@ -36,13 +36,58 @@
     <p class="text-sm text-red-600">{{ error() }}</p>
   }
 
+  <!-- Ativação de notificações push -->
+  @if (pushService.isSupported()) {
+    <div class="space-y-2">
+      <div
+        class="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-slate-50 px-4 py-3"
+      >
+        <div class="text-xs text-slate-600">
+          <p class="font-semibold text-slate-800">Alertas no telemóvel</p>
+          <p>
+            {{
+              pushService.isSubscribed()
+                ? 'Ativos neste dispositivo, mesmo com a app fechada.'
+                : 'Recebe um aviso sempre que entrar um novo pedido.'
+            }}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          [disabled]="pushService.loading()"
+          (click)="
+            pushService.isSubscribed() ? pushService.disablePush() : pushService.enablePush()
+          "
+          class="px-3.5 py-2 rounded-lg text-xs font-semibold disabled:opacity-50"
+          [class.bg-emerald-600]="!pushService.isSubscribed()"
+          [class.text-white]="!pushService.isSubscribed()"
+          [class.bg-slate-200]="pushService.isSubscribed()"
+          [class.text-slate-700]="pushService.isSubscribed()"
+        >
+          @if (pushService.loading()) {
+            A processar...
+          } @else if (pushService.isSubscribed()) {
+            Desativar alertas
+          } @else {
+            Ativar alertas
+          }
+        </button>
+      </div>
+
+      @if (pushService.error()) {
+        <p class="text-xs text-red-600">{{ pushService.error() }}</p>
+      }
+    </div>
+  }
+
   <div class="space-y-3">
     <h2 class="font-bold text-lg">Pedidos Recebidos</h2>
 
     @if (loading()) {
       <p class="text-sm text-slate-500">A carregar pedidos...</p>
     } @else {
-      @for (o of orders(); track o.id) {
+      @for (o of orders(); track o.orderId) {
         <div
           class="border rounded-xl p-4 bg-white space-y-3"
           [class.order-pending]="o.status === 'PENDING'"
@@ -51,12 +96,13 @@
             <div class="space-y-0.5">
               <div class="flex items-center gap-2">
                 <p class="font-semibold text-slate-900">
-                  {{ o.productName || 'Pedido #' + o.id.slice(0, 8) }}
+                  {{ o.productName || 'Pedido #' + o.orderId.slice(0, 8) }}
                 </p>
                 <span
                   class="status-badge"
                   [class.badge-pending]="o.status === 'PENDING'"
-                  [class.badge-completed]="o.status === 'COMPLETED'"
+                  [class.badge-paid]="o.status === 'PAID'"
+                  [class.badge-completed]="o.status === 'FULFILLED'"
                   [class.badge-cancelled]="o.status === 'CANCELLED'"
                 >
                   {{ getStatusLabel(o.status) }}
@@ -68,19 +114,19 @@
             </div>
 
             <p class="text-base font-bold text-emerald-700">
-              {{ o.totalAmount | number: '1.2-2' }} {{ merchantService.walletCurrency() }}
+              {{ o.total | number: '1.2-2' }} {{ o.currency || merchantService.walletCurrency() }}
             </p>
           </div>
 
-          @if (o.status === 'PENDING') {
+          @if (o.status === 'PENDING' || o.status === 'PAID') {
             <div class="pt-2 border-t border-slate-100 flex justify-end">
               <button
                 type="button"
                 (click)="markAsAttended(o)"
-                [disabled]="updatingId() === o.id"
+                [disabled]="updatingId() === o.orderId"
                 class="btn-attend px-4 py-2 rounded-lg text-xs font-semibold disabled:opacity-50"
               >
-                {{ updatingId() === o.id ? 'A atualizar...' : 'Marcar como Atendido' }}
+                {{ updatingId() === o.orderId ? 'A atualizar...' : 'Marcar como Atendido' }}
               </button>
             </div>
           }
